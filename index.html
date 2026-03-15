@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photo Tic-Tac-Toe</title>
+    <style>
+        :root { --bg: #f0f2f5; --cell-size: 100px; }
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: var(--bg); padding: 20px; }
+        
+        .setup { margin-bottom: 20px; display: flex; gap: 20px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .player-input { display: flex; flex-direction: column; align-items: center; }
+        
+        .board { display: grid; grid-template-columns: repeat(3, var(--cell-size)); grid-template-rows: repeat(3, var(--cell-size)); gap: 10px; margin-top: 20px; }
+        .cell { width: var(--cell-size); height: var(--cell-size); background: white; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: transform 0.1s; }
+        .cell:hover { transform: scale(1.02); }
+        .cell img { width: 100%; height: 100%; object-fit: cover; }
+        
+        #status { font-size: 1.5rem; font-weight: bold; margin-top: 20px; color: #333; }
+        button { margin-top: 20px; padding: 10px 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Tic-Tac-Photo</h1>
+
+    <div class="setup">
+        <div class="player-input">
+            <label>Player 1 (X)</label>
+            <input type="file" id="p1" accept="image/*">
+        </div>
+        <div class="player-input">
+            <label>Player 2 (O)</label>
+            <input type="file" id="p2" accept="image/*">
+        </div>
+    </div>
+
+    <div id="status">Upload photos to start!</div>
+
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+
+    <button onclick="resetGame()">Reset Game</button>
+
+    <script>
+        let currentPlayer = 1;
+        let gameActive = true;
+        let gameState = ["", "", "", "", "", "", "", "", ""];
+        let photos = { 1: null, 2: null };
+
+        const winConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Cols
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        // Capture Image Uploads
+        document.getElementById('p1').onchange = (e) => {
+            photos[1] = URL.createObjectURL(e.target.files[0]);
+            updateStatus();
+        };
+        document.getElementById('p2').onchange = (e) => {
+            photos[2] = URL.createObjectURL(e.target.files[0]);
+            updateStatus();
+        };
+
+        function updateStatus() {
+            if (!photos[1] || !photos[2]) {
+                document.getElementById('status').innerText = "Waiting for photos...";
+            } else {
+                document.getElementById('status').innerText = `Player ${currentPlayer}'s Turn`;
+            }
+        }
+
+        function handleCellClick(e) {
+            const clickedCell = e.target.closest('.cell');
+            const index = clickedCell.getAttribute('data-index');
+
+            if (gameState[index] !== "" || !gameActive || !photos[1] || !photos[2]) return;
+
+            gameState[index] = currentPlayer;
+            const img = document.createElement('img');
+            img.src = photos[currentPlayer];
+            clickedCell.appendChild(img);
+
+            checkResult();
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            for (let condition of winConditions) {
+                let a = gameState[condition[0]];
+                let b = gameState[condition[1]];
+                let c = gameState[condition[2]];
+                if (a === '' || b === '' || c === '') continue;
+                if (a === b && b === c) {
+                    roundWon = true;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                document.getElementById('status').innerText = `Player ${currentPlayer} Wins!`;
+                gameActive = false;
+                return;
+            }
+
+            if (!gameState.includes("")) {
+                document.getElementById('status').innerText = "Draw!";
+                gameActive = false;
+                return;
+            }
+
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            updateStatus();
+        }
+
+        function resetGame() {
+            currentPlayer = 1;
+            gameActive = true;
+            gameState = ["", "", "", "", "", "", "", "", ""];
+            document.querySelectorAll('.cell').forEach(cell => cell.innerHTML = "");
+            updateStatus();
+        }
+
+        document.querySelectorAll('.cell').forEach(cell => cell.addEventListener('click', handleCellClick));
+    </script>
+</body>
+</html>
