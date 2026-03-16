@@ -3,21 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Photo Tic-Tac-Toe</title>
+    <title>Tic Tac Toe</title>
     <style>
-        :root { --bg: #f0f2f5; --cell-size: 100px; }
-        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: var(--bg); padding: 20px; }
+        :root { --bg: #f8f9fa; --cell-size: 100px; --primary: #007bff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; align-items: center; background: var(--bg); padding: 20px; }
         
-        .setup { margin-bottom: 20px; display: flex; gap: 20px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .player-input { display: flex; flex-direction: column; align-items: center; }
+        .setup { margin-bottom: 20px; display: flex; gap: 20px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .player-input { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .player-input input[type="text"] { padding: 8px; border: 1px solid #ddd; border-radius: 4px; text-align: center; }
         
         .board { display: grid; grid-template-columns: repeat(3, var(--cell-size)); grid-template-rows: repeat(3, var(--cell-size)); gap: 10px; margin-top: 20px; }
-        .cell { width: var(--cell-size); height: var(--cell-size); background: white; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: transform 0.1s; }
-        .cell:hover { transform: scale(1.02); }
+        .cell { width: var(--cell-size); height: var(--cell-size); background: white; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: transform 0.1s; border: 2px solid transparent; }
+        .cell:hover { transform: scale(1.02); border-color: #eee; }
         .cell img { width: 100%; height: 100%; object-fit: cover; }
         
-        #status { font-size: 1.5rem; font-weight: bold; margin-top: 20px; color: #333; }
-        button { margin-top: 20px; padding: 10px 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px; font-weight: bold; }
+        #status { font-size: 1.3rem; font-weight: 600; margin-top: 20px; color: #333; height: 1.5em; }
+        .btn-container { display: flex; gap: 10px; }
+        button { margin-top: 20px; padding: 12px 24px; cursor: pointer; background: var(--primary); color: white; border: none; border-radius: 6px; font-weight: bold; transition: opacity 0.2s; }
+        button:hover { opacity: 0.9; }
     </style>
 </head>
 <body>
@@ -26,12 +29,14 @@
 
     <div class="setup">
         <div class="player-input">
-            <label>Player 1 (X)</label>
-            <input type="file" id="p1" accept="image/*">
+            <strong>Player 1 (X)</strong>
+            <input type="text" id="p1Name" placeholder="Enter Name" value="Player 1">
+            <input type="file" id="p1File" accept="image/*">
         </div>
         <div class="player-input">
-            <label>Player 2 (O)</label>
-            <input type="file" id="p2" accept="image/*">
+            <strong>Player 2 (O)</strong>
+            <input type="text" id="p2Name" placeholder="Enter Name" value="Player 2">
+            <input type="file" id="p2File" accept="image/*">
         </div>
     </div>
 
@@ -49,35 +54,43 @@
         <div class="cell" data-index="8"></div>
     </div>
 
-    <button onclick="resetGame()">Reset Game</button>
+    <div class="btn-container">
+        <button onclick="resetGame()">New Round</button>
+    </div>
 
     <script>
+        let lastWinner = 1; // Default starts with Player 1
         let currentPlayer = 1;
         let gameActive = true;
         let gameState = ["", "", "", "", "", "", "", "", ""];
         let photos = { 1: null, 2: null };
 
         const winConditions = [
-            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
-            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Cols
-            [0, 4, 8], [2, 4, 6]             // Diagonals
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
         ];
 
         // Capture Image Uploads
-        document.getElementById('p1').onchange = (e) => {
+        document.getElementById('p1File').onchange = (e) => {
             photos[1] = URL.createObjectURL(e.target.files[0]);
             updateStatus();
         };
-        document.getElementById('p2').onchange = (e) => {
+        document.getElementById('p2File').onchange = (e) => {
             photos[2] = URL.createObjectURL(e.target.files[0]);
             updateStatus();
         };
 
+        function getName(playerNum) {
+            const name = document.getElementById(`p${playerNum}Name`).value;
+            return name || `Player ${playerNum}`;
+        }
+
         function updateStatus() {
             if (!photos[1] || !photos[2]) {
-                document.getElementById('status').innerText = "Waiting for photos...";
+                document.getElementById('status').innerText = "Upload photos to start!";
             } else {
-                document.getElementById('status').innerText = `Player ${currentPlayer}'s Turn`;
+                document.getElementById('status').innerText = `${getName(currentPlayer)}'s Turn`;
             }
         }
 
@@ -109,13 +122,14 @@
             }
 
             if (roundWon) {
-                document.getElementById('status').innerText = `Player ${currentPlayer} Wins!`;
+                document.getElementById('status').innerText = `🎉 ${getName(currentPlayer)} Wins!`;
                 gameActive = false;
+                lastWinner = currentPlayer; // Remember who won
                 return;
             }
 
             if (!gameState.includes("")) {
-                document.getElementById('status').innerText = "Draw!";
+                document.getElementById('status').innerText = "It's a Draw!";
                 gameActive = false;
                 return;
             }
@@ -125,7 +139,8 @@
         }
 
         function resetGame() {
-            currentPlayer = 1;
+            // Set starting player to the last winner
+            currentPlayer = lastWinner;
             gameActive = true;
             gameState = ["", "", "", "", "", "", "", "", ""];
             document.querySelectorAll('.cell').forEach(cell => cell.innerHTML = "");
